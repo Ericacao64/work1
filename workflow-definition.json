@@ -1,0 +1,76 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "apiBaseUrl": {
+      "type": "string",
+      "defaultValue": "@{workflow().Configuration.ApiBaseUrl}"
+    },
+    "apiKey": {
+      "type": "string",
+      "defaultValue": "@{workflow().Configuration.ApiKey}"
+    }
+  },
+  "triggers": {
+    "manual": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "schema": {}
+      }
+    },
+    "when_http_request_received": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "method": "@triggerBody()?['method']",
+        "relativePath": "@triggerBody()?['path']"
+      }
+    }
+  },
+  "actions": {
+    "route_to_function": {
+      "type": "Http",
+      "inputs": {
+        "method": "@triggerBody()?['method']",
+        "uri": "@{parameters('apiBaseUrl')}/api/assets",
+        "headers": {
+          "x-api-key": "@{parameters('apiKey')}",
+          "Content-Type": "application/json"
+        },
+        "body": "@triggerBody()?['body']"
+      }
+    },
+    "create_asset": {
+      "type": "Http",
+      "inputs": {
+        "method": "POST",
+        "uri": "@{parameters('apiBaseUrl')}/api/assets",
+        "headers": {
+          "x-api-key": "@{parameters('apiKey')}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "fileName": "@triggerBody()?['fileName']",
+          "fileType": "@triggerBody()?['fileType']",
+          "fileSize": "@triggerBody()?['fileSize']"
+        }
+      }
+    },
+    "list_assets": {
+      "type": "Http",
+      "inputs": {
+        "method": "GET",
+        "uri": "@{parameters('apiBaseUrl')}/api/assets",
+        "headers": {
+          "x-api-key": "@{parameters('apiKey')}"
+        }
+      }
+    }
+  },
+  "outputs": {}
+}
+
+
+
+

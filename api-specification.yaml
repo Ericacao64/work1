@@ -1,0 +1,283 @@
+openapi: 3.0.0
+info:
+  title: 云原生多媒体共享平台 API
+  description: RESTful API for multimedia asset management
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: https://your-function-app.azurewebsites.net
+    description: Production server
+  - url: http://localhost:7071
+    description: Local development server
+
+paths:
+  /api/assets:
+    get:
+      summary: 获取资产列表
+      description: 检索所有多媒体资产的列表
+      operationId: listAssets
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: 页码
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: 每页数量
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: 搜索关键词
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: 成功返回资产列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Asset'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    
+    post:
+      summary: 创建新资产
+      description: 创建新的多媒体资产记录并返回上传URL
+      operationId: createAsset
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssetRequest'
+      responses:
+        '201':
+          description: 资产创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateAssetResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/assets/{id}:
+    get:
+      summary: 获取资产详情
+      description: 根据ID获取单个资产的详细信息
+      operationId: getAsset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: 资产ID
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: 成功返回资产详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    
+    put:
+      summary: 更新资产
+      description: 更新现有资产的元数据
+      operationId: updateAsset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssetRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    
+    delete:
+      summary: 删除资产
+      description: 删除指定的资产及其相关文件
+      operationId: deleteAsset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                  id:
+                    type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+  
+  schemas:
+    Asset:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 资产唯一标识符
+        fileName:
+          type: string
+          description: 文件名
+        fileType:
+          type: string
+          description: MIME类型
+        fileSize:
+          type: integer
+          description: 文件大小（字节）
+        blobUrl:
+          type: string
+          format: uri
+          description: Blob存储URL
+        status:
+          type: string
+          enum: [pending, uploaded, ready]
+          description: 资产状态
+        uploadDate:
+          type: string
+          format: date-time
+          description: 上传时间
+        created_at:
+          type: string
+          format: date-time
+          description: 创建时间
+    
+    CreateAssetRequest:
+      type: object
+      required:
+        - fileName
+        - fileType
+        - fileSize
+      properties:
+        fileName:
+          type: string
+          description: 文件名
+        fileType:
+          type: string
+          description: MIME类型
+        fileSize:
+          type: integer
+          description: 文件大小（字节）
+    
+    CreateAssetResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        blobUrl:
+          type: string
+          format: uri
+        uploadUrl:
+          type: string
+          format: uri
+          description: 用于上传的SAS URL
+    
+    UpdateAssetRequest:
+      type: object
+      properties:
+        fileName:
+          type: string
+        fileType:
+          type: string
+        fileSize:
+          type: integer
+        blobUrl:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum: [pending, uploaded, ready]
+  
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    
+    Unauthorized:
+      description: 未授权访问
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: Unauthorized
+    
+    NotFound:
+      description: 资源未找到
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: Not Found
+
+
+
+
